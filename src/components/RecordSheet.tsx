@@ -11,6 +11,7 @@ interface RecordSheetProps {
   mode: RecordSheetMode;
   habitName: string;
   todayYmd: string;
+  initialDate?: string | null;
   editingRecord: SlipRecord | null;
   onClose: () => void;
   onSubmit: (payload: { date: string; reason: string; recordId?: string }) => void;
@@ -39,6 +40,7 @@ export function RecordSheet({
   mode,
   habitName,
   todayYmd,
+  initialDate,
   editingRecord,
   onClose,
   onSubmit,
@@ -57,6 +59,9 @@ export function RecordSheet({
     if (mode === 'edit' && editingRecord) {
       setDate(editingRecord.date);
       setReason(editingRecord.reason);
+    } else if (initialDate) {
+      setDate(initialDate);
+      setReason('');
     } else if (mode === 'backfill') {
       setDate(yesterdayYmd);
       setReason('');
@@ -64,7 +69,7 @@ export function RecordSheet({
       setDate(todayYmd);
       setReason('');
     }
-  }, [open, mode, editingRecord, todayYmd, yesterdayYmd]);
+  }, [open, mode, editingRecord, initialDate, todayYmd, yesterdayYmd]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();

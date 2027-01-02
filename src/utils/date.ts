@@ -69,3 +69,42 @@ export function formatFullChineseDate(ymd: string): string {
   const [y, m, d] = ymd.split('-').map(Number);
   return `${y}年${m}月${d}日 ${getWeekdayZh(ymd)}`;
 }
+
+export function formatYmd(year: number, month: number, day: number): string {
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+export function parseYmdParts(ymd: string): { year: number; month: number; day: number } {
+  const [year, month, day] = ymd.split('-').map(Number);
+  return { year, month, day };
+}
+
+export interface CalendarDayCell {
+  ymd: string;
+  day: number;
+}
+
+/**
+ * Returns Monday-first calendar grid cells for the given year & 1-based month.
+ * Null entries represent leading/trailing empty cells outside the month.
+ */
+export function buildMonthGrid(year: number, month: number): (CalendarDayCell | null)[] {
+  const firstDow = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=Sun..6=Sat
+  const leadingBlanks = (firstDow + 6) % 7; // Convert to 0=Mon..6=Sun
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+  const cells: (CalendarDayCell | null)[] = [];
+  for (let i = 0; i < leadingBlanks; i++) {
+    cells.push(null);
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push({
+      ymd: formatYmd(year, month, day),
+      day,
+    });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push(null);
+  }
+  return cells;
+}

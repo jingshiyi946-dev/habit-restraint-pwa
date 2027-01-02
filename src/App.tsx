@@ -24,6 +24,7 @@ import { useToday } from './hooks/useToday';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { HabitSwitcher } from './components/HabitSwitcher';
 import { StatsDashboard } from './components/StatsDashboard';
+import { MonthCalendar } from './components/MonthCalendar';
 import { Timeline } from './components/Timeline';
 import { RecordSheet, type RecordSheetMode } from './components/RecordSheet';
 import { StartDateSheet } from './components/StartDateSheet';
@@ -58,6 +59,7 @@ export function App() {
   // Sheet states
   const [recordSheetOpen, setRecordSheetOpen] = useState(false);
   const [recordSheetMode, setRecordSheetMode] = useState<RecordSheetMode>('today');
+  const [recordInitialDate, setRecordInitialDate] = useState<string | null>(null);
   const [editingRecord, setEditingRecord] = useState<SlipRecord | null>(null);
 
   const [habitManagerOpen, setHabitManagerOpen] = useState(false);
@@ -171,18 +173,20 @@ export function App() {
   };
 
   // Record CRUD
-  const openQuickRecord = (mode: 'today' | 'backfill') => {
+  const openQuickRecord = (mode: 'today' | 'backfill', targetDate?: string) => {
     if (!activeEvent) {
       setHabitManagerOpen(true);
       return;
     }
     setEditingRecord(null);
+    setRecordInitialDate(targetDate ?? null);
     setRecordSheetMode(mode);
     setRecordSheetOpen(true);
   };
 
   const openEditRecord = (record: SlipRecord) => {
     setEditingRecord(record);
+    setRecordInitialDate(null);
     setRecordSheetMode('edit');
     setRecordSheetOpen(true);
   };
@@ -396,6 +400,20 @@ export function App() {
                 onOpenStartDate={() => setStartDateTarget(activeEvent)}
               />
 
+              <MonthCalendar
+                habitId={activeEvent.id}
+                habitName={activeEvent.name}
+                records={activeEvent.records}
+                todayYmd={todayYmd}
+                onAddForDate={(ymd) =>
+                  openQuickRecord(ymd === todayYmd ? 'today' : 'backfill', ymd)
+                }
+                onEditRecord={openEditRecord}
+                onDeleteRecord={(record) =>
+                  setPendingConfirm({ kind: 'delete-record', record })
+                }
+              />
+
               <Timeline
                 habitName={activeEvent.name}
                 records={sortedRecords}
@@ -475,10 +493,12 @@ export function App() {
           mode={recordSheetMode}
           habitName={activeEvent?.name ?? ''}
           todayYmd={todayYmd}
+          initialDate={recordInitialDate}
           editingRecord={editingRecord}
           onClose={() => {
             setRecordSheetOpen(false);
             setEditingRecord(null);
+            setRecordInitialDate(null);
           }}
           onSubmit={handleSubmitRecord}
         />
